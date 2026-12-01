@@ -1,0 +1,16 @@
+{% macro block_fields(block, values) %}
+<div class="fields">
+{% for key, label, ftype, help in FIELDS[block] %}{% set name = block ~ '.' ~ key %}{% set v = values.get(key) %}
+  {% if ftype == 'bool' %}
+  <div><label class="check"><input type="checkbox" name="{{ name }}" value="1" {{ 'checked' if v }}> {{ label }}</label>{% if help %}<div class="help">{{ help }}</div>{% endif %}</div>
+  {% elif ftype == 'list' %}
+  <div><label for="{{ name }}">{{ label }}</label><textarea id="{{ name }}" name="{{ name }}" rows="3">{{ ftype|fv_helper(v) }}</textarea>{% if help %}<div class="help">{{ help }}</div>{% endif %}</div>
+  {% elif ftype.startswith('select:') %}
+  <div><label for="{{ name }}">{{ label }}</label><select id="{{ name }}" name="{{ name }}">{% for o in ftype[7:].split('|') %}<option {{ 'selected' if v == o }}>{{ o }}</option>{% endfor %}</select>{% if help %}<div class="help">{{ help }}</div>{% endif %}</div>
+  {% else %}
+  <div><label for="{{ name }}">{{ label }}</label><input type="text" id="{{ name }}" name="{{ name }}" value="{{ ftype|fv_helper(v) }}"
+      {% if ftype in ('int','float','pct','optint','optfloat') %}inputmode="decimal"{% endif %}>{% if help %}<div class="help">{{ help }}</div>{% endif %}</div>
+  {% endif %}
+{% endfor %}
+</div>
+{% endmacro %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Kategorien{% endblock %}
+{% block content %}
+<h1>Kategorien</h1>
+<p class="muted">Aurena liefert je Posten nur eine Kategorie-Nummer. Gib den Nummern hier Namen; im Filter wählst du dann nach Namen.
+Unterkategorien mit „&gt;“ schreiben, z. B. „Werkzeug &gt; Elektrowerkzeug“. Ein Filter auf „Werkzeug“ trifft dann auch die Unterkategorie.
+Der Name geht als Kategoriepfad auch an die Preis-API (dort: <code>preis.py category-map</code>).</p>
+{% if fehler %}<div class="flash err">Aurena-DB: {{ fehler }}</div>{% endif %}
+<form method="post" action="/kategorien">
+<div class="card scroll">
+<table>
+<thead><tr><th class="num">Nr.</th><th class="num">Posten</th><th>Name</th><th>Beispiele</th></tr></thead>
+<tbody>
+{% for r in rows %}
+<tr><td class="num">{{ r.id }}</td><td class="num">{{ r.n }}</td>
+<td style="min-width:14rem"><input type="text" name="cat_{{ r.id }}" value="{{ names.get(r.id, '') }}"></td>
+<td class="small muted">{{ r.samples|join(' · ') }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">Keine Posten in der Aurena-DB.</td></tr>{% endfor %}
+</tbody></table></div>
+<button type="submit">Speichern</button>
+</form>
+{% endblock %}

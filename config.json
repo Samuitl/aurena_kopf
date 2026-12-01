@@ -1,0 +1,50 @@
+{
+  "_hinweis": "Infrastruktur. Filter, Margen, Zeitplan usw. stellst du im Dashboard ein (gespeichert in /data/kopf.db).",
+
+  "db_file": "/data/kopf.db",
+  "heartbeat_file": "/data/kopf.heartbeat",
+  "dry_run": true,
+
+  "aurena_db_file": "/aurena/aurena.db",
+  "aurena_archiv_db_file": "/aurena/aurena_archiv.db",
+  "fee_paths": { "buyer_premium_pct": [], "vat_pct": [] },
+
+  "preis_api_url": "http://preis-api:8000",
+  "callback_url": "http://kopf:8090/callbacks/evaluation",
+
+  "ntfy_url": "http://ntfy:80",
+  "ntfy_click_base": "",
+
+  "routing_provider": "ors",
+  "geocoder": "",
+  "osrm_url": "http://osrm:5000",
+  "ors_daily_limit": 2000,
+  "ors_geocode_daily_limit": 1000,
+
+  "web_port": 8090,
+
+  "sources": [
+    { "type": "aurena", "name": "aurena", "label": "Aurena" },
+    { "type": "postgres_counts", "name": "willhaben", "label": "willhaben",
+      "host": "db", "dbname": "willhaben", "user": "willhaben_api", "password_file": "/run/secrets/db_api_password",
+      "timeout_s": 30,
+      "queries": {
+        "Anzeigen (geschätzt)": "SELECT reltuples::bigint FROM pg_class WHERE relname = 'ads'",
+        "neu in 24 h": "SELECT count(*) FROM ads WHERE first_seen_at > now() - interval '24 hours'",
+        "inaktiv (wahrscheinlich verkauft)": "SELECT count(*) FROM ads WHERE NOT is_active",
+        "Marktplätze": "SELECT count(*) FROM marketplaces",
+        "Detail-Aufträge offen": "SELECT count(*) FROM enrichment_tasks WHERE status IN ('pending','running')"
+      } },
+    { "type": "preis_api", "name": "preis", "label": "Preis-API" },
+    { "type": "postgres_counts", "name": "ebay", "label": "eBay", "enabled": false,
+      "host": "db", "dbname": "ebay", "user": "ebay_read", "password_file": "/run/secrets/db_ebay_password",
+      "queries": { "Artikel": "SELECT count(*) FROM items" } },
+    { "type": "sqlite_counts", "name": "vinted", "label": "Vinted", "enabled": false,
+      "file": "/vinted/vinted.db",
+      "queries": { "Artikel": "SELECT count(*) FROM items" } }
+  ],
+
+  "default_profile": { "name": "Standard", "address": "", "fuel_type": "DIE", "consumption_l_100km": 7.0 },
+
+  "log_level": "INFO"
+}

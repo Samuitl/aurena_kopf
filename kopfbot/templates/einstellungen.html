@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import block_fields %}
+{% block title %}Einstellungen{% endblock %}
+{% block content %}
+<h1>Globale Einstellungen</h1>
+<p class="muted">Gelten für alle Profile. Filter, Marge und Verkauf kann ein Profil mit eigenen Werten ersetzen.</p>
+{% if not router_ok %}<div class="flash warn">Routing ist nicht eingerichtet (Anbieter „{{ cfg.routing_provider }}“{% if cfg.routing_provider == 'ors' %}, Schlüssel in secrets/ors_api_key.txt fehlt{% endif %}). Ohne Route gibt es keine Spritkosten und keinen Entfernungsfilter.</div>{% endif %}
+<form method="post" action="/einstellungen">
+{% for b in blocks %}
+<div class="card">
+  <h2 style="margin-top:0">{{ BLOCK_TITLES[b] }}</h2>
+  {% if b == 'routing' %}<p class="small muted">Anbieter: <strong>{{ cfg.routing_provider }}</strong>, Adresssuche: <strong>{{ cfg.geocoder }}</strong> (in config.json). Je Profil abschaltbar.</p>{% endif %}
+  {% if b == 'fuel' %}<p class="small muted">Spritpreis: E-Control-Spritpreisrechner rund um die Adresse des Profils. Verbrauch und Spritart stehen im Profil. Gerechnet wird nur Sprit für Hin- und Rückfahrt.</p>{% endif %}
+  {% if b == 'fees' %}<p class="small muted">Aufgeld und MwSt kommen zuerst aus der Auktion (Tab Auktionen) bzw. aus der Detailantwort des Postens; diese Werte gelten nur, wenn dort nichts steht.</p>{% endif %}
+  {{ block_fields(b, s[b]) }}
+</div>
+{% endfor %}
+<div class="card">
+  <label class="check"><input type="checkbox" name="neu_rechnen" value="1" checked> bewertete Posten sofort neu rechnen</label>
+  <label class="check"><input type="checkbox" name="neu_filtern" value="1"> ausgefilterte laufende Posten neu prüfen (dauert je nach Menge einige Minuten)</label>
+  <button type="submit">Speichern</button>
+</div>
+</form>
+{% endblock %}

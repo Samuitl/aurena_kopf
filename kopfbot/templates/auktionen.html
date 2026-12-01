@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Auktionen{% endblock %}
+{% block content %}
+<h1>Auktionen</h1>
+<p class="muted">Aufgeld und MwSt sind je Auktion verschieden. Steht hier nichts, gilt der Wert aus der Detailantwort des Postens, sonst der Standard ({{ defaults.buyer_premium_pct|pct }} / {{ defaults.vat_pct|pct }}). Leere Felder speichern = Überschreibung entfernen.</p>
+{% if fehler %}<div class="flash err">Aurena-DB: {{ fehler }}</div>{% endif %}
+<div class="card scroll">
+<table>
+<thead><tr><th>Auktion</th><th>Ort</th><th>Ende</th><th class="num">Posten</th><th class="num">lohnend</th><th>Route</th><th>Aufgeld % / MwSt %</th></tr></thead>
+<tbody>
+{% for a in rows %}{% set f = fees.get(a.id) %}
+<tr>
+  <td><strong>{{ a.name }}</strong><div class="small muted">{{ a.firma or '' }} · {{ a.kategorien or '' }} · Nr. {{ a.id }}</div></td>
+  <td>{{ a.street or '' }}<div class="small">{{ a.postcode or '' }} {{ a.city or '' }}</div></td>
+  <td class="num">{{ (a.last_end or a.endzeit)|dt }}<div class="small muted">{{ (a.last_end or a.endzeit)|rest }}</div></td>
+  <td class="num">{{ a.anzahl_posten or '–' }}</td>
+  <td class="num">{% if kand.get(a.id) %}<a href="/kandidaten?q=&ansicht=lohnend">{{ kand[a.id] }}</a>{% else %}–{% endif %}</td>
+  <td class="small">{% for r in routes.get(a.id, []) %}{{ pnames.get(r.profile_id, '?') }}: {{ r.km|int }} km, {{ r.minutes|int }} min{% if r.fuel_cost %}, Sprit {{ r.fuel_cost|eur }}{% endif %}<br>{% else %}–{% endfor %}</td>
+  <td>
+    <form class="row" method="post" action="/auktionen/{{ a.id }}/gebuehren">
+      <input type="text" inputmode="decimal" name="aufgeld" value="{{ (f.buyer_premium_pct * 100)|round(1) if f and f.buyer_premium_pct is not none else '' }}" placeholder="{{ (defaults.buyer_premium_pct*100)|round|int }}" style="width:4.2rem">
+      <input type="text" inputmode="decimal" name="mwst" value="{{ (f.vat_pct * 100)|round(1) if f and f.vat_pct is not none else '' }}" placeholder="{{ (defaults.vat_pct*100)|round|int }}" style="width:4.2rem">
+      <button class="sec" type="submit">OK</button>
+    </form>
+  </td>
+</tr>
+{% else %}<tr><td colspan="7" class="muted">Keine laufenden Auktionen.</td></tr>{% endfor %}
+</tbody></table></div>
+<p class="small"><a href="/auktionen?alle=1">auch beendete Auktionen zeigen</a></p>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_macros.html" import block_fields %}
+{% block title %}{{ p.name or 'Neues Profil' }}{% endblock %}
+{% block content %}
+<p class="small"><a href="/profile">← Profile</a></p>
+<h1>{{ p.name or 'Neues Profil' }}</h1>
+<form method="post" action="{{ '/profile/' ~ p.id if p.id else '/profile/neu' }}">
+<div class="card">
+  <div class="fields">
+    <div><label>Name</label><input type="text" name="name" value="{{ p.name }}" required placeholder="z. B. Elektronik Wien"></div>
+    <div><label>Adresse (Start für Route und Spritpreis)</label><input type="text" name="address" value="{{ p.address or '' }}" placeholder="Straße 1, 1010 Wien">
+      <div class="help">{% if p.lat %}gefunden: {{ p.lat|num(4) }}, {{ p.lon|num(4) }}{% elif p.address %}<span style="color:var(--bad)">nicht gefunden</span>{% else %}leer = keine Route, keine Spritkosten{% endif %}</div></div>
+    <div><label class="check"><input type="checkbox" name="active" value="1" {{ 'checked' if p.active }}> Profil aktiv</label></div>
+  </div>
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">Auto und Region</h2>
+  <div class="fields">
+    <div><label>Spritart</label><select name="fuel_type">{% for k, v in FUEL_TYPES.items() %}<option value="{{ k }}" {{ 'selected' if p.fuel_type == k }}>{{ v }}</option>{% endfor %}</select></div>
+    <div><label>Verbrauch (l/100 km)</label><input type="text" inputmode="decimal" name="consumption_l_100km" value="{{ p.consumption_l_100km|fv('float') }}"></div>
+    <div><label class="check"><input type="checkbox" name="routing_enabled" value="1" {{ 'checked' if p.routing_enabled }}> Route und Spritkosten berechnen</label></div>
+    <div><label>Höchstens km (einfach)</label><input type="text" inputmode="decimal" name="max_km" value="{{ p.max_km|fv('optfloat') }}" placeholder="egal"></div>
+    <div><label>Höchstens Fahrzeit (min, einfach)</label><input type="text" inputmode="decimal" name="max_minutes" value="{{ p.max_minutes|fv('optfloat') }}" placeholder="egal"></div>
+  </div>
+  <label>Nur diese Bundesländer (nach PLZ-Bereich, keins gewählt = alle)</label>
+  <div class="row">{% for k, v in STATES.items() %}<label class="check"><input type="checkbox" name="states" value="{{ k }}" {{ 'checked' if k in p.states }}> {{ v }}</label>{% endfor %}</div>
+  {% if fuel %}<p class="small muted">Billigste Tankstellen ({{ FUEL_TYPES.get(p.fuel_type) }}): {% for f in fuel[:3] %}{{ f.name }} {{ f.price|num(3) }} €{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
+</div>
+
+<div class="card">
+  <h2 style="margin-top:0">Benachrichtigung</h2>
+  <label class="check"><input type="radio" name="ntfy_mode" value="main" {{ 'checked' if p.ntfy_mode != 'own' }}> Hauptkanal ({{ s.notify.main_topic }})</label>
+  <label class="check"><input type="radio" name="ntfy_mode" value="own" {{ 'checked' if p.ntfy_mode == 'own' }}> eigener Kanal:</label>
+  <input type="text" name="ntfy_topic" value="{{ p.ntfy_topic or '' }}" placeholder="z. B. aurena-elektronik" style="max-width:20rem">
+  <div class="help">Den Kanal in der ntfy-App abonnieren. Erlaubt: Buchstaben, Ziffern, - und _.</div>
+</div>
+
+{% for b in PROFILE_BLOCKS %}
+<div class="card">
+  <div class="block-head"><h2 style="margin:0">{{ BLOCK_TITLES[b] }}</h2>
+    <label class="check"><input type="checkbox" name="{{ b }}.__global" value="1" {{ 'checked' if not p[b] }}
+      onchange="document.getElementById('fs-{{ b }}').disabled = this.checked"> global übernehmen</label></div>
+  <fieldset id="fs-{{ b }}" {{ 'disabled' if not p[b] }}>
+    {{ block_fields(b, p[b] or s[b]) }}
+  </fieldset>
+  <p class="help">Bei „global übernehmen“ gelten die Werte aus den Einstellungen und ändern sich mit ihnen. Ausgegraut sind die aktuellen globalen Werte.</p>
+</div>
+{% endfor %}
+
+<div class="card">
+  <label>Notizen</label><textarea name="notes" rows="2">{{ p.notes or '' }}</textarea>
+  <label class="check"><input type="checkbox" name="neu_filtern" value="1"> ausgefilterte laufende Posten mit den neuen Werten neu prüfen</label>
+  <button type="submit">Speichern</button>
+</div>
+</form>
+{% if p.id %}
+<form method="post" action="/profile/{{ p.id }}/loeschen" onsubmit="return confirm('Profil „{{ p.name }}“ löschen?')">
+  <button class="danger" type="submit">Profil löschen</button>
+</form>
+{% endif %}
+{% endblock %}

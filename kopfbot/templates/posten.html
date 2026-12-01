@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}{{ lot.title }}{% endblock %}
+{% block content %}
+<p class="small"><a href="/kandidaten">← Kandidaten</a></p>
+<h1>{{ lot.title or '(ohne Titel)' }}</h1>
+<div class="grid">
+  <div class="card">
+    {% if lot.image_url %}<div class="hero"><img src="{{ lot.image_url }}" alt=""></div>{% endif %}
+    <dl class="kv" style="margin-top:.6rem">
+      <dt>Posten</dt><dd>{{ lot.lot_id }}{% if lot.losnummer %} · Los {{ lot.losnummer }}{% endif %} · <a href="{{ lot.url }}" target="_blank" rel="noopener">auf Aurena öffnen</a></dd>
+      <dt>Auktion</dt><dd>{{ lot.auction_name }} <span class="muted">({{ lot.auction_id }})</span></dd>
+      <dt>Ort</dt><dd>{{ lot.street or '' }} {{ lot.postcode or '' }} {{ lot.city or '' }}</dd>
+      <dt>Kategorie</dt><dd>{{ cat.name if cat else ('Nr. ' ~ lot.category_id) }} <span class="muted small">{{ lot.auction_categories or '' }}</span></dd>
+      <dt>Ende</dt><dd>{{ lot.ends_at|dt }} ({{ lot.ends_at|rest }})</dd>
+      <dt>Gebot</dt><dd>{% if (lot.bid_count or 0) > 0 %}{{ lot.current_bid|eur }} ({{ lot.bid_count }} Gebote, letztes {{ lot.last_bid_at|dt }}){% else %}noch keins, Start {{ lot.start_price|eur }}{% endif %}</dd>
+      <dt>Aufgeld / MwSt</dt><dd>{% if lot.fee_premium is not none %}{{ lot.fee_premium|pct }} / {{ lot.fee_vat|pct }} <span class="muted small">({{ lot.fee_source }})</span>{% else %}–{% endif %}</dd>
+      <dt>Zustand</dt><dd><span class="tag">{{ lot.stage|stage }}</span> <span class="small muted">{{ lot.stage_reason or '' }}</span></dd>
+      {% if lot.final_price is not none %}<dt>Zuschlag</dt><dd>{{ lot.final_price|eur }}</dd>{% endif %}
+    </dl>
+  </div>
+
+  <div class="card">
+    <h2 style="margin-top:0">Eingreifen</h2>
+    <form method="post" action="/posten/{{ lot.lot_id }}/aktion">
+      <label>Gilt für</label>
+      <select name="profil"><option value="0">alle Profile</option>{% for p in profiles %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select>
+      <div class="row" style="margin-top:.6rem">
+        <button name="aktion" value="merken">Merken</button>
+        <button name="aktion" value="ignorieren" class="sec">Ignorieren</button>
+        <button name="aktion" value="zuruecksetzen" class="sec">Zurücksetzen</button>
+      </div>
+      <label>Eigener Wiederverkaufswert (€), ersetzt die Bewertung</label>
+      <div class="row"><input type="number" step="1" min="0" name="wert" style="width:9rem"><button name="aktion" value="wert">Merken mit Wert</button></div>
+      <p class="help">„Merken“ verfolgt den Posten trotz Filter und Marge und schickt die normalen Pushes.</p>
+    </form>
+    <form method="post" action="/posten/{{ lot.lot_id }}/aktion" class="row" style="margin-top:.6rem">
+      <button name="aktion" value="gebot_holen" class="sec">Gebot jetzt holen</button>
+      <button name="aktion" value="neu_bewerten" class="sec">Neu bewerten</button>
+    </form>
+    {% if overrides %}<p class="small">{% for o in overrides %}<span class="tag {{ 'ok' if o.action == 'watch' else 'bad' }}">{{ 'gemerkt' if o.action == 'watch' else 'ignoriert' }} · {{ 'alle' if o.profile_id == 0 else pnames.get(o.profile_id) }}{% if o.own_value %} · Wert {{ o.own_value|eur }}{% endif %}</span> {% endfor %}</p>{% endif %}
+  </div>
+</div>
+
+<h2>Entscheidung je Profil</h2>
+{% if not decs %}<div class="card muted">Noch keine Entscheidung (erst nach der Vollbewertung).</div>{% endif %}
+<div class="grid">
+{% for d in decs %}{% set bd = d.breakdown|jload or {} %}
+<div class="card">
+  <div class="block-head"><strong>{{ pnames.get(d.profile_id, '?') }}</strong>
+    {% if d.push %}<span class="tag ok">lohnt</span>{% else %}<span class="tag warn">nicht lohnend</span>{% endif %}</div>
+  <p class="small muted">{{ d.reason }}</p>
+  <dl class="kv">
+    <dt>Höchstgebot</dt><dd class="limit">{{ d.hard_limit|eur }}</dd>
+    <dt>Zielgebot</dt><dd>{{ d.target_bid|eur }}</dd>
+    <dt>Gewinn bei Höchst-/Zielgebot</dt><dd>{{ d.profit_at_hard|eur }} / {{ d.profit_at_target|eur }} ({{ d.margin_pct_at_target|pct }})</dd>
+    <dt>Wert (unten)</dt><dd>{{ d.value|eur }} ({{ d.value_low|eur }})</dd>
+    <dt>Netto-Erlös</dt><dd>{{ bd.netto_erloes|eur }} <span class="muted small">Risiko {{ bd.risiko_pct|pct }}</span></dd>
+    {% set k = bd.bei_hoechstgebot %}
+    {% if k %}<dt>Kosten beim Höchstgebot</dt><dd>{{ k.gebot|eur }} + Aufgeld {{ k.aufgeld|eur }} + MwSt {{ k.mwst|eur }} + Sprit {{ k.sprit|eur }}{% if k.sonstiges %} + Sonstiges {{ k.sonstiges|eur }}{% endif %} = <strong>{{ k.summe|eur }}</strong></dd>{% endif %}
+    <dt>Fahrt</dt><dd>{% if d.km %}{{ (d.km * 2)|round|int }} km hin+zurück, {{ d.minutes|int }} min je Richtung{% else %}–{% endif %}<div class="small muted">{{ bd.sprit_quelle }}</div></dd>
+    <dt>Gebühren</dt><dd class="small">{{ bd.gebuehren_quelle }}</dd>
+  </dl>
+  {% set w = d.warnings|jload %}{% if w %}<p class="small">{% for x in w %}<span class="tag warn">{{ x }}</span> {% endfor %}</p>{% endif %}
+  <p class="small muted">gerechnet {{ d.at|dt }} mit Gebot {{ d.current_bid|eur }}</p>
+</div>
+{% endfor %}
+</div>
+
+{% if full %}{% set res = full.result %}
+<h2>Bewertung der Preis-API</h2>
+<div class="card">
+  <dl class="kv">
+    <dt>Produkt</dt><dd>{{ res.product.brand or '' }} {{ res.product.model or '' }} {{ res.product.variant or '' }} <span class="muted small">Zustand {{ res.product.condition }}, Erkennung {{ res.product.identification_confidence|num }}{% if res.product.is_bundle %}, Bündel{% endif %}</span></dd>
+    <dt>Preis</dt><dd>{{ (res.price.total_expected or res.price.expected)|eur }} ({{ (res.price.total_p25 or res.price.p25)|eur }}–{{ (res.price.total_p75 or res.price.p75)|eur }}), Basis {{ res.price.basis }}</dd>
+    <dt>Nachfrage</dt><dd>{{ res.demand.label or '–' }} ({{ res.demand.score|num }}, {{ res.demand.basis }})</dd>
+    <dt>Sicherheit</dt><dd>{{ res.confidence|num }}</dd>
+    <dt>Begründung</dt><dd>{{ res.reasoning }}</dd>
+  </dl>
+  {% if res.comparables %}
+  <div class="scroll"><table style="margin-top:.6rem"><thead><tr><th>Vergleich</th><th>Quelle</th><th class="num">Preis</th><th>Zustand</th><th class="num">Relevanz</th></tr></thead><tbody>
+  {% for c in res.comparables %}<tr><td>{% if c.url %}<a href="{{ c.url }}" target="_blank" rel="noopener">{{ c.title }}</a>{% else %}{{ c.title }}{% endif %}</td><td>{{ c.source }}{{ ' (verkauft)' if c.sold }}</td><td class="num">{{ c.price|eur }}</td><td>{{ c.condition }}</td><td class="num">{{ c.relevance|num }}</td></tr>{% endfor %}
+  </tbody></table></div>{% endif %}
+</div>
+{% elif quick %}
+<h2>Schnellbewertung</h2>
+<div class="card"><dl class="kv"><dt>Preis</dt><dd>{{ (quick.result.price.total_expected or quick.result.price.expected)|eur }}</dd><dt>Nachfrage</dt><dd>{{ quick.result.demand.label or '–' }} ({{ quick.result.demand.score|num }})</dd></dl></div>
+{% endif %}
+
+<h2>Verlauf</h2>
+<div class="card scroll small">
+<table><thead><tr><th>Zeit</th><th>Was</th><th>Grund</th></tr></thead><tbody>
+{% for e in log %}<tr><td>{{ e.at|dt }}</td><td>{{ e.from_stage|stage if e.from_stage else '' }} → {{ e.to_stage|stage }}</td><td>{{ e.reason }}</td></tr>{% endfor %}
+{% for f in filters %}<tr><td>{{ f.at|dt }}</td><td>Filter {{ pnames.get(f.profile_id, '?') }}</td><td>{{ 'passt' if f.passed else (f.failed_step ~ ': ' ~ f.reason) }}</td></tr>{% endfor %}
+{% for e in evs %}<tr><td>{{ e.requested_at|dt }}</td><td>Bewertung {{ e.mode }}</td><td>{{ e.status }}{% if e.error %} · {{ e.error }}{% endif %} <span class="muted">{{ e.external_id }}</span></td></tr>{% endfor %}
+{% for n in notes %}<tr><td>{{ n.sent_at|dt }}</td><td>Push {{ n.kind }} → {{ n.topic }}</td><td>{{ 'ok' if n.ok else n.error }} · {{ n.title }}</td></tr>{% endfor %}
+</tbody></table>
+</div>
+{% endblock %}

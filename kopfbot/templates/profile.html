@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<div class="block-head"><h1>Profile</h1><a class="btn" href="/profile/neu">Neues Profil</a></div>
+<p class="muted">Ein Profil ist eine Strategie: eigene Adresse, eigenes Auto, eigene Filter und Margen (oder die globalen), eigener oder gemeinsamer Push-Kanal.</p>
+<div class="grid">
+{% for p in profiles %}{% set z = zahlen.get(p.id, {}) %}
+<a class="card" href="/profile/{{ p.id }}" style="color:inherit;text-decoration:none">
+  <div class="block-head"><strong>{{ p.name }}</strong>{% if p.active %}<span class="tag ok">aktiv</span>{% else %}<span class="tag">aus</span>{% endif %}</div>
+  <p class="small muted" style="margin:.3rem 0">{{ p.address or 'keine Adresse' }}{% if p.address and not p.lat %} <span class="tag bad">nicht gefunden</span>{% endif %}</p>
+  <dl class="kv small">
+    <dt>Kanal</dt><dd>{{ p.ntfy_topic if p.ntfy_mode == 'own' else (settings.notify.main_topic ~ ' (Haupt)') }}</dd>
+    <dt>Auto</dt><dd>{{ FUEL_TYPES.get(p.fuel_type) }}, {{ p.consumption_l_100km|num(1) }} l/100 km{% if not p.routing_enabled %}, Route aus{% endif %}</dd>
+    <dt>Region</dt><dd>{% if p.max_km %}≤ {{ p.max_km|int }} km {% endif %}{% if p.max_minutes %}≤ {{ p.max_minutes|int }} min {% endif %}{% for s in p.states %}{{ STATES[s] }} {% endfor %}{% if not (p.max_km or p.max_minutes or p.states) %}ganz Österreich{% endif %}</dd>
+    <dt>Eigene Werte</dt><dd>{% for b in PROFILE_BLOCKS if p[b] %}{{ BLOCK_TITLES[b] }} {% else %}alles global{% endfor %}</dd>
+    <dt>Laufend</dt><dd>{{ z.lohnend or 0 }} lohnend von {{ z.n or 0 }} bewertet</dd>
+  </dl>
+</a>
+{% endfor %}
+</div>
+{% endblock %}

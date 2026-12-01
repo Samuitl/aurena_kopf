@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Übersicht{% endblock %}
+{% block content %}
+<div class="block-head"><h1>Übersicht</h1><a class="btn sec" href="/uebersicht?neu=1">Zahlen neu zählen</a></div>
+
+<h2>Datenbanken</h2>
+<div class="grid">
+{% for q in quellen %}
+<div class="card">
+  <div class="block-head"><strong>{{ q.label }}</strong>{% if q.ok %}<span class="tag ok">{{ q.health }}</span>{% else %}<span class="tag bad">{{ q.health }}</span>{% endif %}</div>
+  {% if q.error %}<p class="small" style="color:var(--bad)">{{ q.error }}</p>{% endif %}
+  <dl class="kv" style="margin-top:.5rem">
+  {% for k, v in q.stats %}<dt>{{ k }}</dt><dd>{{ '{:,}'.format(v).replace(',', '.') if v is number else v }}</dd>{% endfor %}
+  </dl>
+  <p class="small muted">Stand vor {{ (q.age_s // 60)|int }} min · Abfrage {{ q.ms }} ms</p>
+</div>
+{% else %}<div class="card muted">Keine Datenquellen in config.json (sources).</div>{% endfor %}
+</div>
+<p class="small muted">Weitere Datenbanken (eBay, Vinted …) kommen über <code>sources</code> in config.json dazu, siehe README.</p>
+
+<h2>Kopf</h2>
+<div class="grid">
+  <div class="card">
+    <strong>Laufende Posten nach Zustand</strong>
+    <dl class="kv" style="margin-top:.5rem">{% for s in stages %}<dt>{{ s.stage|stage }}</dt><dd>{{ s.n }}</dd>{% else %}<dt>–</dt><dd>noch keine</dd>{% endfor %}</dl>
+  </div>
+  <div class="card">
+    <strong>Pushes heute</strong>
+    <dl class="kv" style="margin-top:.5rem">{% for p in pushes %}<dt>{{ {'info':'Los-Info','exit':'Aussteigen','final':'Endspurt'}.get(p.kind, p.kind) }}</dt><dd>{{ p.n }}</dd>{% else %}<dt>–</dt><dd>keine</dd>{% endfor %}</dl>
+    <form method="post" action="/notify-test" style="margin-top:.6rem"><button class="sec" type="submit">Test-Push senden</button></form>
+  </div>
+  <div class="card">
+    <strong>Externe Dienste heute</strong>
+    <dl class="kv" style="margin-top:.5rem">
+      {% for u in usage %}<dt>{{ {'ors_route':'ORS Routen','ors_geocode':'ORS Adresssuche','econtrol':'E-Control','nominatim':'Nominatim','osrm':'OSRM'}.get(u.service, u.service) }}</dt>
+      <dd>{{ u.n }}{% if u.service == 'ors_route' %} / {{ cfg.ors_daily_limit }}{% elif u.service == 'ors_geocode' %} / {{ cfg.ors_geocode_daily_limit }}{% endif %}</dd>{% else %}<dt>–</dt><dd>keine Anfragen</dd>{% endfor %}
+    </dl>
+  </div>
+  <div class="card">
+    <strong>Zustand</strong>
+    <dl class="kv" style="margin-top:.5rem">
+      {% if health %}
+      <dt>Preis-API</dt><dd>{% if health.preis_api %}<span class="tag ok">ok</span>{% else %}<span class="tag bad">nicht erreichbar</span>{% endif %}
+        {% if health.preis_api_detail %}<span class="small muted">LLM {{ health.preis_api_detail.llm }}</span>{% endif %}</dd>
+      <dt>Aurena-DB</dt><dd>{% if health.aurena_db %}<span class="tag ok">ok</span>{% else %}<span class="tag bad">nicht lesbar</span>{% endif %}</dd>
+      <dt>geprüft</dt><dd>{{ health_at|dt }}</dd>
+      {% else %}<dt>–</dt><dd>noch nicht geprüft</dd>{% endif %}
+    </dl>
+  </div>
+  <div class="card">
+    <strong>Ergebnisse (beendete bewertete Posten)</strong>
+    <dl class="kv" style="margin-top:.5rem">
+      <dt>beendet</dt><dd>{{ outcomes.n or 0 }}</dd>
+      <dt>Zuschlag ≤ Höchstgebot</dt><dd>{{ outcomes.gewonnen or 0 }}</dd>
+      <dt>davon gemeldet</dt><dd>{{ outcomes.gemeldet or 0 }}</dd>
+    </dl>
+  </div>
+</div>
+
+<h2>Jobs</h2>
+<div class="card scroll">
+<table><thead><tr><th>Job</th><th>zuletzt</th><th>Dauer</th><th>Ergebnis</th><th></th></tr></thead><tbody>
+{% for name in ['scan','evaluate','watch','outcomes','health'] %}{% set j = jobs.get(name) %}
+<tr><td>{{ name }}</td><td>{% if j %}vor {{ ((now - j.at) // 60)|int }} min{% else %}–{% endif %}</td><td>{{ j.s ~ ' s' if j else '' }}</td>
+<td class="small">{% if j %}{% if not j.ok %}<span style="color:var(--bad)">{{ j.result }}</span>{% else %}{{ j.result }}{% endif %}{% endif %}</td>
+<td><form method="post" action="/jobs/{{ name }}"><button class="sec" type="submit">jetzt</button></form></td></tr>
+{% endfor %}
+</tbody></table></div>
+
+<h2>Letzte Pushes</h2>
+<div class="card scroll small">
+<table><thead><tr><th>Zeit</th><th>Kanal</th><th>Art</th><th>Titel</th><th></th></tr></thead><tbody>
+{% for n in letzte %}<tr><td>{{ n.sent_at|dt }}</td><td>{{ n.topic }}</td><td>{{ n.kind }}</td><td><a href="/posten/{{ n.lot_id }}">{{ n.title }}</a></td><td>{% if n.ok %}<span class="tag ok">ok</span>{% else %}<span class="tag bad" title="{{ n.error }}">Fehler</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">noch keine</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

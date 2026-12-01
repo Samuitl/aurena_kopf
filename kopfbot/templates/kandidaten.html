@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Kandidaten{% endblock %}
+{% block content %}
+<h1>Kandidaten</h1>
+<form class="row card" method="get" action="/kandidaten">
+  <div><label>Profil</label>
+    <select name="profil" onchange="this.form.submit()">
+      <option value="alle" {{ 'selected' if profil == 'alle' }}>alle Profile</option>
+      {% for p in profiles %}<option value="{{ p.id }}" {{ 'selected' if profil == p.id|string }}>{{ p.name }}{{ '' if p.active else ' (aus)' }}</option>{% endfor %}
+    </select></div>
+  <div><label>Ansicht</label>
+    <select name="ansicht" onchange="this.form.submit()">
+      {% for v, l in [("lohnend","lohnend (wird gemeldet)"),("bewertet","alle bewerteten"),("gemerkt","gemerkt"),("alle","alle laufenden Posten"),("beendet","beendet")] %}
+      <option value="{{ v }}" {{ 'selected' if ansicht == v }}>{{ l }}</option>{% endfor %}
+    </select></div>
+  <div style="flex:1 1 200px"><label>Suche (Titel, Beschreibung, Posten-Nr.)</label><input type="search" name="q" value="{{ suche }}"></div>
+  <div><button type="submit">Anzeigen</button></div>
+</form>
+
+{% if not rows %}
+<div class="card muted">Keine Posten in dieser Ansicht.
+  {% if ansicht == 'lohnend' %} Ein Posten erscheint hier, sobald er bewertet ist und die Marge erreichbar ist. Unter „alle laufenden Posten“ kannst du einen Posten auch von Hand merken.{% endif %}
+</div>
+{% else %}
+<div class="card scroll">
+<table>
+<thead><tr>
+  <th></th><th>Posten</th><th>Ende</th><th class="num">Gebot</th><th class="num">Höchstgebot</th><th class="num">Zielgebot</th>
+  <th class="num">Gewinn</th><th class="num">Wert</th><th class="num">Sprit</th><th>Status</th>
+</tr></thead>
+<tbody>
+{% for r in rows %}{% set l = r.lot %}{% set d = r.best %}
+<tr>
+  <td>{% if l.image_url %}<img class="thumb" src="{{ l.image_url }}" alt="" loading="lazy">{% endif %}</td>
+  <td><a href="/posten/{{ l.lot_id }}">{{ l.title or '(ohne Titel)' }}</a>
+    <div class="small muted">{{ l.city or '' }}{% if l.postcode %} ({{ l.postcode }}){% endif %} · {{ l.auction_name or '' }}
+    {% if d and profil == 'alle' %} · {{ pnames.get(d.profile_id, '?') }}{% if r.n_push > 1 %} +{{ r.n_push - 1 }}{% endif %}{% endif %}
+    {% if l.auction_id in sammel %} · <span class="tag ok" title="weitere lohnende Posten in dieser Auktion">Sammelabholung spart {{ sammel[l.auction_id]|eur }}</span>{% endif %}</div></td>
+  <td class="num">{{ l.ends_at|dt }}<div class="small muted">{{ l.ends_at|rest }}</div></td>
+  <td class="num">{% if (l.bid_count or 0) > 0 %}{{ l.current_bid|eur }}<div class="small muted">{{ l.bid_count }} Gebote</div>{% else %}<span class="muted">Start {{ l.start_price|eur }}</span>{% endif %}</td>
+  <td class="num">{% if d %}<span class="limit">{{ d.hard_limit|eur }}</span>{% else %}–{% endif %}</td>
+  <td class="num">{{ d.target_bid|eur if d else '–' }}</td>
+  <td class="num">{% if d %}{{ d.profit_at_hard|eur }}<div class="small muted">Ziel {{ d.profit_at_target|eur }}</div>{% else %}–{% endif %}</td>
+  <td class="num">{{ d.value|eur if d else '–' }}</td>
+  <td class="num">{% if d and d.fuel_cost %}{{ d.fuel_cost|eur }}<div class="small muted">{{ (d.km * 2)|round|int }} km</div>{% else %}–{% endif %}</td>
+  <td>
+    {% if d and d.push %}<span class="tag ok">lohnt</span>{% elif d %}<span class="tag warn" title="{{ d.reason }}">nicht lohnend</span>{% else %}<span class="tag">{{ l.stage|stage }}</span>{% endif %}
+    {% for o in r.overrides %}<span class="tag {{ 'ok' if o.action == 'watch' else 'bad' }}">{{ 'gemerkt' if o.action == 'watch' else 'ignoriert' }}</span>{% endfor %}
+  </td>
+</tr>
+{% endfor %}
+</tbody></table>
+</div>
+<p class="small muted">Höchstgebot = bis hierhin bieten, darüber wird die Mindestmarge verfehlt. Zielgebot = vorsichtige Zahl mit Zielmarge und unterem Wiederverkaufswert. Gewinn beim Höchstgebot, nach Gebühren, Aufgeld, MwSt, Sprit und Risiko-Abschlag. Höchstens 300 Posten.</p>
+{% endif %}
+{% endblock %}

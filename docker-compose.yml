@@ -1,0 +1,88 @@
+# Kopf (Entscheider) des Aurena-Bots: Scheduler + Dashboard in einem Container, optional ntfy.
+#
+# Einrichtung:  bash make-secrets.sh  &&  docker compose up -d --build
+#               mit eigenem ntfy-Server:  docker compose --profile ntfy up -d --build
+#
+# Ordner nebeneinander, z. B. ~/aurena/willhaben, ~/aurena/aurena-bot, ~/aurena/preis-api, ~/aurena/kopf
+# (sonst WILLHABEN_DIR / PREIS_DIR setzen).
+#
+# Netze
+#   aurena             internes Netz mit der Preis-API (existiert schon: docker network create --internal aurena)
+#   willhaben_backend  nur für die Zahlen der Übersicht (Rolle willhaben_api, nur lesen)
+#   internet           OpenRouteService, E-Control, ggf. externer ntfy
+# Volumes
+#   aurena-data        Volume des Aurena-Scrapers (SQLite). Der Kopf liest und legt Aufträge in enrichment_tasks an.
+#                      Name prüfen mit:  docker volume ls | grep aurena-data   (Standard: aurena-bot_aurena-data)
+#   kopf-data          eigene Datenbank kopf.db (Einstellungen, Profile, Entscheidungen)
+name: kopf
+
+services:
+  kopf:
+    build: .
+    image: aurena-kopf:latest
+    container_name: kopf
+    command: ["python", "kopf.py", "run"]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    stop_grace_period: 40s
+    environment:
+      TZ: Europe/Vienna
+      KOPF_CONFIG: /app/config.json
+    volumes:
+      - kopf-data:/data
+      - aurena-data:/aurena
+      - ./config.json:/app/config.json:ro         # Änderungen: docker compose restart kopf
+    secrets: [api_token, callback_secret, ntfy_token, ors_api_key, db_api_password]
+    ports:
+      - "${KOPF_BIND:-0.0.0.0}:${KOPF_PORT:-8090}:8090"   # Dashboard im LAN; später hinter Pangolin
+    networks: [aurena, willhaben_backend, internet]
+    healthcheck:
+      test: ["CMD", "python", "healthcheck.py", "/data/kopf.heartbeat", "180"]
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  ntfy:
+    profiles: ["ntfy"]                               # nur mit --profile ntfy, falls noch kein ntfy läuft
+    image: binwiederhier/ntfy:latest
+    container_name: ntfy
+    command: ["serve"]
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Vienna
+    volumes:
+      - ./ntfy/server.yml:/etc/ntfy/server.yml:ro
+      - ntfy-data:/var/lib/ntfy
+    ports:
+      - "${NTFY_BIND:-0.0.0.0}:${NTFY_PORT:-8091}:80"
+    networks: [internet]
+
+volumes:
+  kopf-data:
+  ntfy-data:
+  aurena-data:
+    external: true
+    name: ${AURENA_VOLUME:-aurena-bot_aurena-data}
+
+networks:
+  aurena:
+    external: true
+  willhaben_backend:
+    external: true
+  internet: {}
+
+secrets:
+  api_token:
+    file: ${PREIS_DIR:-../preis-api}/secrets/api_token.txt
+  callback_secret:
+    file: ${PREIS_DIR:-../preis-api}/secrets/callback_secret.txt
+  db_api_password:
+    file: ${WILLHABEN_DIR:-../willhaben}/secrets/db_api_password.txt
+  ntfy_token:
+    file: ./secrets/ntfy_token.txt               # leer = ohne Anmeldung
+  ors_api_key:
+    file: ./secrets/ors_api_key.txt              # Schlüssel von openrouteservice.org (kostenlos)

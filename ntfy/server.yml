@@ -1,0 +1,12 @@
+# ntfy-Server für den Kopf (nur, wenn noch keiner läuft: docker compose --profile ntfy up -d)
+# Danach Benutzer anlegen (siehe README, Abschnitt ntfy).
+base-url: "http://192.168.1.10:8091"        # anpassen: Adresse, unter der das Handy den Server erreicht
+listen-http: ":80"
+cache-file: "/var/lib/ntfy/cache.db"
+cache-duration: "48h"
+auth-file: "/var/lib/ntfy/user.db"
+auth-default-access: "deny-all"
+attachment-cache-dir: "/var/lib/ntfy/attachments"
+behind-proxy: true
+# Für sofortige Pushes auf dem iPhone (selbst gehostet) nötig:
+upstream-base-url: "https://ntfy.sh"
