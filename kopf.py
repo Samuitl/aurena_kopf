@@ -8,7 +8,7 @@
   python kopf.py notify-test                  Test-Nachricht an den Hauptkanal
   python kopf.py probe-detail <posten>        alle Zahlen der Aurena-Detailantwort mit Pfad (für fee_paths)
   python kopf.py route-test "<Adresse>" ["<Ziel>"]   Adresssuche und Route prüfen
-  python kopf.py fuel-test "<Adresse>" [DIE|SUP|GAS] Spritpreis von E-Control prüfen
+  python kopf.py fuel-test "<Adresse>" [DIE]       Spritpreis von E-Control prüfen (DIE, SUP oder GAS)
   python kopf.py sold <posten> <preis>        tatsächlichen Wiederverkaufspreis festhalten
 """
 from __future__ import annotations
@@ -145,4 +145,9 @@ def explain(store, lot_id: int) -> None:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    from kopfbot.routing import RoutingError
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except RoutingError as e:
+        print(f"Routing-Fehler: {e}")
+        sys.exit(1)

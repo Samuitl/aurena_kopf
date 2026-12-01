@@ -48,7 +48,9 @@ DEFAULTS: dict = {
     # Routing / Geocoding
     "routing_provider": "ors",            # ors | osrm | none
     "geocoder": "",                       # leer = passend zum Routing (ors → ors, osrm → nominatim)
-    "ors_url": "https://api.openrouteservice.org",
+    # OpenRouteService über HeiGIT (api.openrouteservice.org ist seit Nov. 2026 abgeschaltet, Schlüssel bleibt gleich)
+    "ors_geocode_url": "https://api.heigit.org/pelias/v1",
+    "ors_directions_url": "https://api.heigit.org/openrouteservice/v2",
     "ors_api_key": "",
     "ors_api_key_file": "/run/secrets/ors_api_key",
     "ors_daily_limit": 2000,

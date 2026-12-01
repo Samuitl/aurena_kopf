@@ -65,11 +65,11 @@ class Router:
 
     def _geocode_ors(self, address):
         self._limit("ors_geocode", self.cfg["ors_geocode_daily_limit"])
-        r = self.http.get(f"{self.cfg['ors_url']}/geocode/search",
+        r = self.http.get(f"{self.cfg['ors_geocode_url'].rstrip('/')}/search",
                           params={"api_key": self.cfg["ors_api_key"], "text": address, "size": 1,
                                   "boundary.country": "AT,DE"}, timeout=self.timeout)
         if r.status_code != 200:
-            raise RoutingError(f"ORS-Geocoding HTTP {r.status_code}")
+            raise RoutingError(f"ORS-Geocoding HTTP {r.status_code}: {r.text[:200]}")
         feats = r.json().get("features") or []
         if not feats:
             return None
@@ -102,7 +102,7 @@ class Router:
             return hit
         if self.provider == "ors":
             self._limit("ors_route", self.cfg["ors_daily_limit"])
-            r = self.http.post(f"{self.cfg['ors_url']}/v2/directions/driving-car",
+            r = self.http.post(f"{self.cfg['ors_directions_url'].rstrip('/')}/directions/driving-car",
                                json={"coordinates": [[start[1], start[0]], [ziel[1], ziel[0]]]},
                                headers={"Authorization": self.cfg["ors_api_key"]}, timeout=self.timeout)
             if r.status_code != 200:

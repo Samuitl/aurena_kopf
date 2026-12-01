@@ -73,7 +73,7 @@ class FakeHttp:
             out.update(status="queued")
             self.evals[body["external_id"]] = {**out, "_item": body["item"]}
             return Resp(202, out)
-        if "directions" in url:
+        if url.endswith("/openrouteservice/v2/directions/driving-car"):
             return Resp(200, {"routes": [{"summary": {"distance": 85000, "duration": 3900}}]})
         if url.startswith("http://ntfy"):
             self.ntfy.append(__import__("json").loads(data))
@@ -87,7 +87,7 @@ class FakeHttp:
             return Resp(200, {k: v for k, v in e.items() if not k.startswith("_")}) if e else Resp(404, {})
         if url.endswith("/health"):
             return Resp(200, {"db": "ok", "llm": "ok", "willhaben": "ok", "ebay_api": "disabled", "queue": {}})
-        if "geocode/search" in url:
+        if url.endswith("/pelias/v1/search"):
             return Resp(200, {"features": [{"geometry": {"coordinates": [16.37, 48.21]}}]})
         if "gas-stations" in url:
             if self.econtrol_down:

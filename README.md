@@ -77,7 +77,7 @@ Vom Erlös gehen Verkaufsgebühr, Versand und ein Risiko-Abschlag ab (Grundabsch
 
 ## Route: OpenRouteService oder eigenes OSRM
 
-Standard ist **OpenRouteService** (`"routing_provider": "ors"`): kostenloses Konto auf openrouteservice.org, Schlüssel nach
+Standard ist **OpenRouteService** (`"routing_provider": "ors"`, Adressen `api.heigit.org/...`): kostenloses Konto auf openrouteservice.org, Schlüssel nach
 `secrets/ors_api_key.txt`. Limit 2000 Routen und 1000 Adresssuchen am Tag. Der Kopf rechnet jede Strecke (Profil → Auktionsort) nur
 einmal und hört kurz vor dem Limit auf; die Zähler stehen in der Übersicht. Bei ein paar Dutzend neuen Auktionen am Tag reicht das weit.
 
@@ -107,7 +107,7 @@ OSRM kann keine Adressen suchen; dafür nimmt der Kopf dann Nominatim (`"geocode
 Mit ORS-Schlüssel geht auch `"geocoder": "ors"` zusammen mit OSRM.
 
 Prüfen: `docker compose exec kopf python kopf.py route-test "Stephansplatz 1, Wien" "Herrengasse 1, Graz"` und
-`docker compose exec kopf python kopf.py fuel-test "Stephansplatz 1, Wien" DIE`.
+`docker compose exec kopf python kopf.py fuel-test "Stephansplatz 1, Wien" DIE` (Spritart: `DIE`, `SUP` oder `GAS`).
 
 ## ntfy
 
@@ -155,7 +155,7 @@ Alle im Ordner `kopf`, z. B. `docker compose exec kopf python kopf.py status`.
 | `kopf.py notify-test` | Test-Push an den Hauptkanal |
 | `kopf.py probe-detail <posten>` | Zahlen der Aurena-Detailantwort mit Pfad (für `fee_paths`) |
 | `kopf.py route-test "<Start>" "<Ziel>"` | Adresssuche + Route prüfen |
-| `kopf.py fuel-test "<Adresse>" DIE\|SUP\|GAS` | Spritpreise von E-Control |
+| `kopf.py fuel-test "<Adresse>" DIE` | Spritpreise von E-Control (statt `DIE` auch `SUP` oder `GAS`) |
 | `kopf.py sold <posten> <preis>` | tatsächlichen Wiederverkaufspreis festhalten (zum späteren Kalibrieren) |
 
 ## Konfiguration
