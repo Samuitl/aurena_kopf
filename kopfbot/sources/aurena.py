@@ -56,9 +56,10 @@ class AurenaSource(Source):
             con.close()
 
     # ------------------------------------------------------------ Posten lesen
-    def lots_changed_since(self, since_iso: str | None, ended_grace_h: float = 3) -> list[dict]:
+    def lots_changed_since(self, since_iso: str | None, ended_grace_h: float = 3,
+                           now: datetime | None = None) -> list[dict]:
         """Posten, die laufen (oder vor kurzem endeten) und seit `since_iso` neu abgerufen wurden."""
-        grenze = _iso(datetime.now(timezone.utc) - timedelta(hours=ended_grace_h))
+        grenze = _iso((now or datetime.now(timezone.utc)) - timedelta(hours=ended_grace_h))
         sql = LOT_SQL + " WHERE p.endzeit > ?"
         args: list = [grenze]
         if since_iso:

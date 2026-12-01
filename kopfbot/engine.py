@@ -105,7 +105,7 @@ class Kopf:
     def sync(self) -> dict:
         """Neue und geänderte Posten aus der Aurena-DB übernehmen."""
         since, _ = self.store.get_state("aurena_since")
-        rows = self.aurena.lots_changed_since(since)
+        rows = self.aurena.lots_changed_since(since, now=self.now())
         neu = geaendert = 0
         max_upd = since
         t = iso(self.now())
